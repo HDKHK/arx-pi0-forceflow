@@ -1,0 +1,3 @@
+# 只列网络协议依赖。服务器复用code/.venv；机器人复用DP_Project/.venv并source ROS。
+websockets==17.4
+msgpack==1.2.4

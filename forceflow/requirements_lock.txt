@@ -1,0 +1,14 @@
+torch==2.11.0+cu128
+torchvision==0.26.0+cu128
+numpy==2.2.6
+zarr==2.18.7
+numcodecs==0.15.2
+scipy==1.18.1
+einops==0.8.2
+PyYAML==6.0.3
+pytorch-lightning==2.5.5
+torchmetrics==1.8.2
+lightning-utilities==0.15.2
+numba==0.61.2
+llvmlite==0.44.0
+termcolor==3.3.0
