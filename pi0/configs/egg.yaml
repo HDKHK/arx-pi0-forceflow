@@ -1,0 +1,38 @@
+source_zarr: /home/wjb/Data/arx_right_arm_pick_up_egg_force_version_task/zarr/zarr_smooth_cut_episode/dataset.zarr
+dataset_root: /home/wjb/Data/arx_right_arm_pick_up_egg_force_version_task/lerobot_pi0
+repo_id: local/arx_egg_pi0
+camera_names:
+- camera_h
+- camera_r
+fps: 30
+task: Pick up the only egg in the box and place it on the plate.
+base_model: /home/wjb/PI_Project/models/pi0_base
+training:
+  output_dir: runs/arx_egg_pi0
+  gpus: 3
+  batch_size_per_gpu: 32
+  steps: 20000
+  eval_steps: 500
+  save_freq: 500
+  num_workers_per_gpu: 2
+  seed: 42
+  train_expert_only: true
+evaluation:
+  n_action_steps: 8
+  batch_size: 8
+  seeds:
+  - 42
+  - 43
+  - 44
+  interval: 500
+  report_horizons:
+  - 8
+  - 32
+  - 50
+dataset_eval_split: 0.02
+model:
+  n_obs_steps: 1
+  chunk_size: 50
+  n_action_steps: 50
+  num_inference_steps: 10
+expected_episodes: 100

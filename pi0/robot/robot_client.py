@@ -345,7 +345,7 @@ def run_first_step(node, client, args, summary, record):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["preview", "execute"], nargs="?", default="preview")
-    parser.add_argument("--strategy", choices=["queue", "first"], default="queue",
+    parser.add_argument("--strategy", choices=["queue", "first"], default="first",
                         help="queue=30Hz时间队列；first=同步推理后依次发送前action-steps行")
     parser.add_argument("--action-steps", type=int, default=1,
                         help="仅first：每次执行完整预测的前N步，默认1；非插值时按30Hz依次发送")

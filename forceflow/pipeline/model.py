@@ -3,6 +3,7 @@
 构造build_policy(config)；输入图像、关节与可选力历史，输出归一化64×7绝对动作。
 不导入任何机器人控制接口，也不使用PI模型或其归一化器。
 """
+import os
 import sys
 from pathlib import Path
 
@@ -10,7 +11,8 @@ import torch
 from torch import nn
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "CleanDiffuser"))
+dependency = Path(os.environ.get("FORCEFLOW_PROJECT_ROOT", ROOT)) / "CleanDiffuser"
+sys.path.insert(0, str(dependency))
 from cleandiffuser.nn_condition import IdentityCondition
 from cleandiffuser.nn_condition.resnets import ResNet18
 from cleandiffuser.nn_diffusion import DiT1d

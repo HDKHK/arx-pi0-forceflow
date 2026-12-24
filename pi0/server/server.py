@@ -100,7 +100,7 @@ async def run_server(args, policy):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--checkpoint", type=Path, default=ROOT / "runs/pi0_expert_combined_smooth32/checkpoints/010000/pretrained_model")
+    parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=10093)
@@ -110,6 +110,8 @@ def main():
     parser.add_argument("--inference-steps", type=int, default=None)
     parser.add_argument("--task", default=TASK)
     args = parser.parse_args()
+    if args.backend != "echo" and args.checkpoint is None:
+        parser.error("--checkpoint is required")
     if args.backend in ("pi0", "echo"):
         factory = LeRobotPi0 if args.backend == "pi0" else EchoPolicy
     else:

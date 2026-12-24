@@ -3,8 +3,10 @@
 由run.py train调用；复用当前模型，其他rank等待；各预测长度分别记录最佳检查点。
 """
 import json
+import logging
 import os
 from pathlib import Path
+import re
 
 import torch
 import yaml
@@ -17,6 +19,23 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = yaml.safe_load(Path(os.environ.get("PI_PROJECT_CONFIG", ROOT / "config.yaml")).read_text())
 original_save = official.save_checkpoint
 RUN_STATE = {"step": 0, "output_dir": CONFIG["training"]["output_dir"]}
+
+
+class ValidationLog(logging.Handler):
+    def emit(self, record):
+        match = re.fullmatch(r"step (\d+): eval_loss=(\S+)", record.getMessage())
+        if match:
+            step, loss = match.groups()
+            output = Path(os.environ["PI_RUN_OUTPUT"])
+            output.mkdir(parents=True, exist_ok=True)
+            with (output / "validation.jsonl").open("a") as file:
+                file.write(json.dumps({"step": int(step), "loss": float(loss)}) + "\n")
+
+
+def init_logging(*args, **kwargs):
+    original_init_logging(*args, **kwargs)
+    if os.environ.get("RANK", "0") == "0" and "PI_RUN_OUTPUT" in os.environ:
+        logging.getLogger().addHandler(ValidationLog())
 
 
 def save_and_evaluate(*args, **kwargs):
@@ -70,7 +89,10 @@ def save_and_evaluate(*args, **kwargs):
 
 
 if __name__ == "__main__":
+    original_init_logging = official.init_logging
+    official.init_logging = init_logging
     official.save_checkpoint = save_and_evaluate
+    (ROOT / "runs").mkdir(exist_ok=True)
     try:
         official.main()
     except BaseException as exc:

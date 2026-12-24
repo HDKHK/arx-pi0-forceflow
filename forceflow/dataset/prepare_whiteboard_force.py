@@ -9,6 +9,7 @@
 import argparse
 import importlib.util
 import json
+from math import ceil
 from pathlib import Path
 import tempfile
 from types import SimpleNamespace
@@ -72,7 +73,7 @@ def read_episode(path, fps):
 
 def plan_episodes(config):
     options = config["preparation"]
-    scripts = Path(options["scripts_dir"])
+    scripts = Path(options.get("scripts_dir", Path(__file__).resolve().parents[2] / "data_preprocess"))
     smooth = load_script(scripts / "data_smooth.py")
     cutter = load_script(scripts / "data_cut.py")
     smooth_args = SimpleNamespace(
@@ -94,7 +95,19 @@ def plan_episodes(config):
     if not 0 < ratio < 1:
         raise ValueError("val_ratio 必须在 0 和 1 之间。")
 
-    for path in sorted(Path(options["raw_root"]).glob("episode_*/")):
+    paths = sorted(Path(options["raw_root"]).glob("episode_*/"))
+    if not paths:
+        raise ValueError("没有找到带力原始轨迹。")
+    if (expected := options.get("expected_episodes")) is not None and len(paths) != expected:
+        raise ValueError(f"实际轨迹 {len(paths)} 条，配置要求 {expected} 条。")
+    split_mode = options.get("split_mode", "frame")
+    if split_mode not in ("episode", "frame"):
+        raise ValueError(f"未知的划分模式：{split_mode}")
+    train_episodes = len(paths) - ceil(len(paths) * ratio)
+    if split_mode == "episode" and train_episodes < 1:
+        raise ValueError("按整条轨迹划分后没有训练集。")
+
+    for episode_index, path in enumerate(paths):
         manifest, times, raw, quality = read_episode(path, config["fps"])
         joint_fields = ("qpos", "action")
         # 整轨迹平滑仅用于定位首尾静止段，正式数据在划分后从原值重算。
@@ -104,7 +117,11 @@ def plan_episodes(config):
         start, stop = cut["keep_start"], cut["keep_stop"]
         boundary = stop - round((stop - start) * ratio)
         segments = []
-        for split, lo, hi in (("train", start, boundary), ("val", boundary, stop)):
+        if split_mode == "episode":
+            intervals = (("train" if episode_index < train_episodes else "val", start, stop),)
+        else:
+            intervals = (("train", start, boundary), ("val", boundary, stop))
+        for split, lo, hi in intervals:
             if hi - lo < min_frames:
                 raise ValueError(f"{path.name} 的 {split} 段仅 {hi-lo} 帧，至少需要 {min_frames} 帧。")
             part = slice(lo, hi)
@@ -120,8 +137,6 @@ def plan_episodes(config):
         episodes.append({"path": path, "manifest": manifest, "cut": cut, "quality": quality,
                          "source_start": source_start, "segments": segments})
         source_start += len(times)
-    if not episodes:
-        raise ValueError("没有找到带力原始轨迹。")
     return episodes
 
 

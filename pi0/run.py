@@ -8,6 +8,7 @@
 
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 import subprocess
@@ -26,7 +27,8 @@ for name, value in {
     "TORCH_HOME": ROOT / ".runtime/cache/torch",
     "TMPDIR": ROOT / ".runtime/tmp",
 }.items():
-    os.environ[name] = str(value)
+    os.environ.setdefault(name, str(value))
+Path(os.environ["TMPDIR"]).mkdir(parents=True, exist_ok=True)
 os.environ["PYTHONDONTWRITEBYTECODE"] = "1"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 os.environ.setdefault("HF_HUB_DOWNLOAD_TIMEOUT", "300")
@@ -47,6 +49,10 @@ def train(config: dict, args) -> None:
 
     report = json.loads((Path(config["dataset_root"]) / "conversion_report.json").read_text())
     assert report["all_low_dim_and_source_ids_exact"]
+    if (expected := config.get("expected_episodes")) is not None:
+        val_count = math.ceil(expected * config["dataset_eval_split"])
+        if (report["train_episodes"], report["val_episodes"]) != (expected - val_count, val_count):
+            raise ValueError("LeRobot 数据的实际划分与训练配置不符，请重新转换。")
     model_file = Path(config["base_model"]) / "model.safetensors"
     if model_file.stat().st_size != 14005618584:
         raise RuntimeError("π0 基座权重尚未完整下载，不能启动训练。")
@@ -74,6 +80,8 @@ def train(config: dict, args) -> None:
         f"--policy.chunk_size={config.get('model', {}).get('chunk_size', 50)}",
         f"--policy.n_action_steps={config.get('model', {}).get('n_action_steps', 50)}",
         f"--policy.pretrained_path={config['base_model']}",
+        f"--policy.num_inference_steps={config.get('model', {}).get('num_inference_steps', 10)}",
+        "--policy.image_resolution=[224,224]",
         "--policy.push_to_hub=false",
         "--policy.device=cuda",
         "--policy.dtype=bfloat16",
@@ -130,6 +138,7 @@ def train(config: dict, args) -> None:
     print("官方训练命令：", " ".join(command), flush=True)
     env = os.environ.copy()
     env["PI_PROJECT_CONFIG"] = str(Path(args.config).resolve())
+    env["PI_RUN_OUTPUT"] = str(output)
     subprocess.run(command, cwd=ROOT, check=True, env=env)
 
 

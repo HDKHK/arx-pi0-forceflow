@@ -32,7 +32,7 @@ def make_png(rgb):
 def self_check(args):
     """用真实验证观测比较线上预处理和训练Dataset，再比较相同噪声下的采样。"""
     import sys
-    sys.path.insert(0, str(Path(os.environ.get("FORCEFLOW_PROJECT_ROOT", "/home/wjb/ForceFlow_Project/code")).resolve()))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     import torch
     from policy_backend import ForceFlowPolicy
     from dataset.arx_dataset import ARXDataset, unnormalize

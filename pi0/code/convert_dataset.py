@@ -26,6 +26,9 @@ def convert(config: dict) -> None:
         raise RuntimeError("源 Zarr 尚未完成逐块核对，不能转换。")
     split = json.loads((source.parent / "episode_split.json").read_text())
     names = cache.attrs["settings"]["episodes"]
+    if (expected := config.get("expected_episodes")) is not None and len(names) != expected:
+        raise ValueError(f"实际轨迹 {len(names)} 条，配置要求 {expected} 条。")
+    prediction_steps = config.get("model", {}).get("chunk_size", 50)
     ends = np.asarray(cache["meta/episode_ends"][:], dtype=np.int64)
     starts = np.r_[0, ends[:-1]]
     bounds = dict(zip(names, zip(starts.tolist(), ends.tolist()), strict=True))
@@ -187,7 +190,9 @@ def convert(config: dict) -> None:
         "original_interval_ms_p0_p50_p95_p100": (np.quantile(intervals, [0, .5, .95, 1]) * 1000).tolist(),
         "all_low_dim_and_source_ids_exact": True,
         "representative_rgb_pixel_checks": image_checks,
-        "observation_action_alignment": "observation[t] -> action[t:t+32], current row included",
+        "observation_action_alignment": f"observation[t] -> action[t:t+{prediction_steps}], current row included",
+        "validation_full_horizon_windows": sum(max(0, x["frames"] - prediction_steps + 1)
+                                               for x in mapping if x["split"] == "val"),
         "validation_32_step_windows": sum(max(0, x["frames"] - 31) for x in mapping if x["split"] == "val"),
         "validation_8_step_windows": sum(x["frames"] - 7 for x in mapping if x["split"] == "val"),
     }

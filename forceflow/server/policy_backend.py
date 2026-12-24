@@ -15,7 +15,7 @@ import time
 import numpy as np
 
 ROOT = Path(os.environ.get("FORCEFLOW_PROJECT_ROOT", "/home/wjb/ForceFlow_Project/code")).resolve()
-sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 class EchoPolicy:

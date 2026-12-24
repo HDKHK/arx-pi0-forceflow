@@ -16,7 +16,7 @@ from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed
 
 from transport import MAX_MESSAGE_BYTES, PROTOCOL_VERSION, pack, unpack
-from policy_backend import EchoPolicy, ForceFlowPolicy, ROOT
+from policy_backend import EchoPolicy, ForceFlowPolicy
 
 
 async def run_server(args, policy):
@@ -75,7 +75,7 @@ async def run_server(args, policy):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--checkpoint", type=Path, default=ROOT/"runs/arx_no_force/checkpoints/step_044000.pt")
+    parser.add_argument("--checkpoint", type=Path)
     parser.add_argument("--weights", choices=["raw", "ema"], default="raw")
     parser.add_argument("--device", default="cuda:0")
     parser.add_argument("--host", default="127.0.0.1")
@@ -85,6 +85,8 @@ def main():
     parser.add_argument("--inference-steps", type=int, default=None, help="默认读取检查点评估设置，目前Euler20步")
     parser.add_argument("--backend", default="forceflow", help="forceflow、echo或module:Class")
     args = parser.parse_args()
+    if args.backend != "echo" and args.checkpoint is None:
+        parser.error("--checkpoint is required")
     if args.backend in ("forceflow", "echo"):
         factory = ForceFlowPolicy if args.backend == "forceflow" else EchoPolicy
     else:

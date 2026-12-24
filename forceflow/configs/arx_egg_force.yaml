@@ -1,0 +1,57 @@
+run_name: arx_egg_force
+dataset_path: /home/wjb/Data/arx_right_arm_pick_up_egg_force_version_task/zarr/zarr_smooth_cut_episode/dataset.zarr
+split_path: /home/wjb/Data/arx_right_arm_pick_up_egg_force_version_task/zarr/zarr_smooth_cut_episode/episode_split.json
+camera_names:
+- camera_h
+- camera_r
+state_field: qpos
+action_field: action
+fps: 30
+To: 2
+force_history: 10
+horizon: 64
+image_size: 224
+seed: 42
+model:
+  d_model: 384
+  n_heads: 6
+  depth: 12
+  image_emb_dim: 256
+  lowdim_emb_dim: 64
+  force_emb_dim: 128
+training:
+  max_steps: 20000
+  batch_size_per_gpu: 32
+  num_workers: 4
+  lr: 0.0003
+  precision: bf16
+  gradient_clip: 1.0
+  ema_rate: 0.995
+  log_every: 20
+  evaluate_every: 500
+  save_every: 500
+evaluation:
+  batch_size: 32
+  num_workers: 2
+  seeds:
+  - 42
+  - 43
+  - 44
+  horizons:
+  - 1
+  - 2
+  - 8
+  - 32
+  - 64
+  sample_steps: 20
+  compare_raw_and_ema: true
+preparation:
+  raw_root: /home/wjb/Data/arx_right_arm_pick_up_egg_force_version_task/raw/gravity_collect_1
+  cache_image_hw:
+  - 240
+  - 320
+  gaussian_window: 59
+  trim_ratio: 0.95
+  val_ratio: 0.02
+  split_mode: episode
+  expected_episodes: 100

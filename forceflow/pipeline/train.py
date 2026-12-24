@@ -81,7 +81,7 @@ def check(config, normalizer, device):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--config", type=Path, default=ROOT/"configs/arx_no_force.yaml")
+    parser.add_argument("--config", type=Path, default=ROOT/"configs/arx_whiteboard_force.yaml")
     parser.add_argument("--run-name", help="运行目录名称，默认读配置")
     parser.add_argument("--resume", type=Path)
     parser.add_argument("--max-steps", type=int)
